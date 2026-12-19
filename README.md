@@ -40,6 +40,17 @@ Run from this folder:
 
 On Fedora KDE, notifications are provided by Plasma. The desktop launcher starts the local timer service too.
 
+## Run tests
+
+Install the development dependencies in the project virtual environment, then run the unit and phone-browser tests:
+
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+The browser test uses the installed Google Chrome and starts an isolated server on loopback with temporary settings and timer data. It does not use the live phone service or your saved timer state.
+
 ## Use it from your phone on home Wi-Fi
 
 Install the local web service and its Python dependencies once:

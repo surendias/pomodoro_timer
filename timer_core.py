@@ -29,6 +29,10 @@ def _phase_seconds(phase, settings):
     return settings[phase] * 60
 
 
+def _now():
+    return time.time()
+
+
 def _new_state(settings):
     return {
         "phase": "work",
@@ -77,7 +81,7 @@ def _locked_state(write=True):
 
 def _remaining(state):
     if state["running"] and state["deadline"] is not None:
-        return max(0.0, float(state["deadline"]) - time.time())
+        return max(0.0, float(state["deadline"]) - _now())
     return max(0.0, float(state["remaining"]))
 
 
@@ -93,7 +97,7 @@ def _next_phase(state, settings):
 
 
 def _finish_if_due(state, settings):
-    if state["running"] and state["deadline"] is not None and time.time() >= state["deadline"]:
+    if state["running"] and state["deadline"] is not None and _now() >= state["deadline"]:
         finished = state["phase"]
         if finished == "work":
             state["completed"] += 1
@@ -129,7 +133,7 @@ def start():
     with _locked_state() as (state, _settings):
         _finish_if_due(state, _settings)
         if not state["running"]:
-            state["deadline"] = time.time() + _remaining(state)
+            state["deadline"] = _now() + _remaining(state)
             state["running"] = True
 
 

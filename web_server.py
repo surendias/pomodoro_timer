@@ -119,11 +119,13 @@ def lan_address():
 
 def main():
     access = access_config()
-    address = lan_address()
-    print(f"Pomodoro phone page: http://{address}:8765", flush=True)
+    host = os.environ.get("POMODORO_HOST", "0.0.0.0")
+    port = int(os.environ.get("POMODORO_PORT", "8765"))
+    address = "127.0.0.1" if host == "127.0.0.1" else lan_address()
+    print(f"Pomodoro phone page: http://{address}:{port}", flush=True)
     print(f"Pairing PIN: {access['pin']}", flush=True)
     print("Keep this laptop awake and on your home Wi-Fi while using the phone page.", flush=True)
-    serve(app, host="0.0.0.0", port=8765, threads=6)
+    serve(app, host=host, port=port, threads=6)
 
 
 if __name__ == "__main__":
