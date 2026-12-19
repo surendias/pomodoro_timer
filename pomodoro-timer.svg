@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tomato" x1="22" y1="20" x2="102" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff796f"/>
+      <stop offset="1" stop-color="#d93645"/>
+    </linearGradient>
+  </defs>
+  <!-- Bold tomato silhouette with a clean, readable timer face. -->
+  <path fill="#398b5b" d="M62 22c-2-11 5-18 16-20-1 9-5 16-16 20Zm5 1c4-11 13-14 24-11-5 8-12 12-24 11Z"/>
+  <path fill="url(#tomato)" d="M62 25c-6-5-16-7-25-4C18 27 8 45 10 68c2 28 23 48 53 49 31 1 54-19 55-49 1-24-10-42-29-48-10-3-20-1-27 5Z"/>
+  <circle cx="64" cy="67" r="35" fill="#fff9ee"/>
+  <circle cx="64" cy="67" r="31" fill="none" stroke="#f0ddcf" stroke-width="2"/>
+  <path d="M64 45v23l15 10" fill="none" stroke="#34445a" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+  <circle cx="64" cy="67" r="4" fill="#34445a"/>
+  <path d="M64 36v5m0 52v5M33 67h5m52 0h5" stroke="#aab2b8" stroke-linecap="round" stroke-width="3"/>
+</svg>

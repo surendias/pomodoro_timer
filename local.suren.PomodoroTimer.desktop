@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pomodoro Timer
+Comment=Visual Pomodoro timer
+Exec=/home/suren/work/personal_projects/pomodoro_timer/run-pomodoro
+Icon=/home/suren/work/personal_projects/pomodoro_timer/pomodoro-timer.svg
+Terminal=false
+Categories=Utility;Clock;
+StartupNotify=true

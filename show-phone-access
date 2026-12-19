@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="/home/suren/work/personal_projects/pomodoro_timer"
+exec "$APP_DIR/.venv/bin/python" "$APP_DIR/show_phone_access.py"

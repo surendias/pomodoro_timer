@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faeef1">
+  <title>Pomodoro</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #faeef1; color: #49313b; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); display: grid; place-items: start center; }
+    main { width: min(100%, 430px); margin: auto; }
+    header { display: flex; align-items: center; gap: 10px; margin: 0 4px 18px; }
+    .tomato { font-size: 27px; }
+    h1 { flex: 1; margin: 0; color: #593744; font-size: 22px; }
+    .connection { color: #7c8b67; font-size: 12px; font-weight: 700; }
+    .card { padding: 24px 20px 20px; border: 1px solid #f2d6df; border-radius: 26px; background: #fffafb; text-align: center; box-shadow: 0 12px 35px #8c526014; }
+    .phase { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 13px; border-radius: 20px; background: #ffe2d6; color: #a8433e; font-weight: 800; font-size: 14px; }
+    .phase.break { background: #dff3e7; color: #287857; }
+    .phase.long { background: #fff0c7; color: #8b6420; }
+    .clock { margin: 16px 0 8px; color: #cf5263; font-size: clamp(66px, 20vw, 88px); line-height: 1; letter-spacing: -4px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .hint { color: #987782; font-size: 14px; }
+    .track { height: 10px; margin: 21px 0 12px; overflow: hidden; border-radius: 10px; background: #f3e3e8; }
+    .fill { height: 100%; width: 0; border-radius: inherit; background: #ec6877; transition: width .3s linear, background .2s; }
+    .fill.break { background: #57a987; }
+    .sessions { margin: 4px 0 20px; color: #875f70; font-weight: 700; font-size: 14px; }
+    .tomatoes { margin-top: 8px; letter-spacing: 2px; font-size: 18px; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button { min-height: 48px; padding: 10px 16px; border: 0; border-radius: 16px; background: #f4dce4; color: #593744; font: inherit; font-weight: 750; cursor: pointer; touch-action: manipulation; }
+    button:active { transform: scale(.98); }
+    button.primary { grid-column: 1 / -1; background: #db5368; color: white; font-size: 17px; }
+    button:disabled { opacity: .6; }
+    details { margin-top: 16px; padding: 0 4px; }
+    summary { padding: 10px 0; color: #875f70; font-weight: 750; cursor: pointer; }
+    .settings { display: grid; gap: 10px; padding: 8px 0 14px; }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #694c58; font-size: 14px; }
+    input[type=number] { width: 82px; padding: 9px; border: 1px solid #e6cbd4; border-radius: 10px; background: #fffafb; color: #49313b; font: inherit; text-align: center; }
+    .save { min-height: 42px; }
+    #notice { min-height: 20px; margin-top: 12px; color: #875f70; text-align: center; font-size: 13px; }
+    .shade { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 20px; background: #402b3780; }
+    .shade[hidden] { display: none; }
+    .login { width: min(100%, 340px); padding: 24px; border-radius: 22px; background: #fffafb; box-shadow: 0 20px 70px #22101950; }
+    .login h2 { margin: 0 0 8px; color: #593744; }
+    .login p { color: #875f70; line-height: 1.45; }
+    .login input { width: 100%; padding: 13px; border: 1px solid #e6cbd4; border-radius: 12px; font: inherit; font-size: 20px; text-align: center; letter-spacing: 4px; }
+    .login button { width: 100%; margin-top: 12px; background: #db5368; color: white; }
+    @media (max-width: 350px) { body { padding-inline: 10px; } .card { padding-inline: 14px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="tomato">🍅</span><h1>Pomodoro</h1><span class="connection" id="connection">Connecting…</span></header>
+    <section class="card" aria-live="polite">
+      <div class="phase" id="phase">Focus time</div>
+      <div class="clock" id="clock">25:00</div>
+      <div class="hint" id="hint">One thing at a time. You’ve got this!</div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="sessions" id="sessions">🍅 0 focus sessions · 4 to a long break<div class="tomatoes" id="tomatoes">⚪ ⚪ ⚪ ⚪</div></div>
+      <div class="controls">
+        <button class="primary" id="toggle">Start</button>
+        <button id="skip">Skip phase</button>
+        <button id="reset">Reset</button>
+      </div>
+    </section>
+    <details>
+      <summary>Timer settings</summary>
+      <div class="settings">
+        <label class="setting-row">Work minutes<input id="work" type="number" min="1" max="180" value="25"></label>
+        <label class="setting-row">Short break minutes<input id="short_break" type="number" min="1" max="180" value="5"></label>
+        <label class="setting-row">Long break minutes<input id="long_break" type="number" min="1" max="180" value="15"></label>
+        <label class="setting-row">Sessions before long break<input id="sessions_per_cycle" type="number" min="1" max="12" value="4"></label>
+        <button class="save" id="save-settings">Save settings</button>
+      </div>
+    </details>
+    <div id="notice" role="status"></div>
+  </main>
+
+  <div class="shade" id="pairing" hidden>
+    <form class="login" id="pair-form">
+      <h2>Connect to your timer</h2>
+      <p>Enter the 8-digit pairing PIN shown by Pomodoro on your laptop.</p>
+      <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="00000000" required>
+      <button type="submit">Connect this phone</button>
+      <div id="pair-error" role="alert"></div>
+    </form>
+  </div>
+
+  <script>
+    const tokenKey = "pomodoro-phone-token";
+    const $ = (id) => document.getElementById(id);
+    let token = localStorage.getItem(tokenKey);
+    let previousState = null;
+    let shownSettings = null;
+    let noticeTimer;
+
+    function notice(message) {
+      $("notice").textContent = message;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => $("notice").textContent = "", 3500);
+    }
+    async function api(path, options = {}) {
+      const response = await fetch(`/api/${path}`, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) }
+      });
+      const data = await response.json();
+      if (response.status === 401) {
+        localStorage.removeItem(tokenKey); token = null; $("pairing").hidden = false;
+        throw new Error(data.error || "Pair this device again.");
+      }
+      if (!response.ok) throw new Error(data.error || "The request did not work.");
+      return data;
+    }
+    function display(state) {
+      const seconds = state.remaining_seconds;
+      $("clock").textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+      $("phase").textContent = ({work: "🍅  Focus time", short_break: "🌿  Short break", long_break: "🌼  Long break"})[state.phase];
+      $("phase").className = `phase${state.phase === "short_break" ? " break" : state.phase === "long_break" ? " long" : ""}`;
+      $("fill").style.width = `${Math.round(state.progress * 100)}%`;
+      $("fill").className = `fill${state.phase === "work" ? "" : " break"}`;
+      $("hint").textContent = state.phase === "work" ? "One thing at a time. You’ve got this!" : state.phase === "short_break" ? "Stretch, sip some water, take a little breather." : "You earned a proper pause. Step away for a bit!";
+      const remaining = state.sessions_per_cycle - (state.completed % state.sessions_per_cycle);
+      $("sessions").firstChild.textContent = `🍅 ${state.completed} focus sessions · ${remaining} to a long break`;
+      $("tomatoes").textContent = `${"🍅 ".repeat(Math.min(state.completed, 8))}${"⚪ ".repeat(8 - Math.min(state.completed, 8))}`;
+      $("toggle").textContent = state.running ? "Pause" : state.remaining_seconds < state.total_seconds ? "Resume" : "Start";
+      const settingsKey = JSON.stringify(state.settings);
+      if (settingsKey !== shownSettings) {
+        for (const [key, value] of Object.entries(state.settings)) $(key).value = value;
+        shownSettings = settingsKey;
+      }
+      $("connection").textContent = "● Connected";
+      $("connection").style.color = "#518866";
+      if (previousState && state.completion_id > previousState.completion_id) notice(`${previousState.phase_name} finished.`);
+      previousState = state;
+    }
+    async function refresh() {
+      if (!token) { $("pairing").hidden = false; return; }
+      try { display(await api("state")); }
+      catch (error) { if (token) { $("connection").textContent = "● Reconnecting"; $("connection").style.color = "#b4775d"; } }
+    }
+    async function control(action) {
+      try { display(await api(action, {method: "POST", body: "{}"})); }
+      catch (error) { notice(error.message); }
+    }
+    $("toggle").addEventListener("click", () => control("toggle"));
+    $("skip").addEventListener("click", () => control("skip"));
+    $("reset").addEventListener("click", () => control("reset"));
+    $("save-settings").addEventListener("click", async () => {
+      const settings = Object.fromEntries(["work", "short_break", "long_break", "sessions_per_cycle"].map(key => [key, Number($(key).value)]));
+      try { display(await api("settings", {method: "POST", body: JSON.stringify(settings)})); notice("Settings saved."); }
+      catch (error) { notice(error.message); }
+    });
+    $("pair-form").addEventListener("submit", async (event) => {
+      event.preventDefault(); $("pair-error").textContent = "";
+      try {
+        const response = await fetch("/api/auth", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: $("pin").value})});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not connect.");
+        token = data.token; localStorage.setItem(tokenKey, token); $("pairing").hidden = true; await refresh();
+      } catch (error) { $("pair-error").textContent = error.message; }
+    });
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>
