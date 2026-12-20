@@ -19,10 +19,11 @@ A visual Pomodoro timer for personal use on this Fedora laptop. It is a local de
 - **Mini / Full** view toggle: Mini shows the phase, countdown, progress, and compact controls; Full restores the complete layout.
 - Compact visual countdown and progress bar, with different colors for work and break phases.
 - Editable work/short break/long break lengths and long-break cadence.
-- Desktop notification at the end of each phase.
+- Completion sound and urgent desktop notification at the end of each phase.
 - Settings persistence and a short work-session history.
 - Live countdown in the window title. KDE's task manager can display this title in the minimized-window hover tooltip.
 - A phone-friendly web page with shared timer controls and settings.
+- A top-of-page completion popup and short chime while the phone timer page is open.
 
 ## Run on Fedora
 
@@ -69,6 +70,10 @@ Open the URL on your phone while it is connected to the same Wi-Fi as the laptop
 
 The service has no cloud hosting charge; it runs on this laptop. The laptop must remain awake and connected to Wi-Fi for the phone page to work. Keep it on your home network and do not configure router port forwarding. The web controls require the pairing PIN; the page is served over plain HTTP, so use it only on a trusted home network.
 
+When the desktop app is open, each completed phase plays Fedora's `complete` sound and sends an urgent Plasma notification. To keep notification popups above other windows, open **System Settings → Notifications** and enable **Critical notifications: Always keep on top**. If Plasma is in Do Not Disturb mode, also enable **Show critical notifications**. Plasma controls notification popups; on Wayland the app cannot force its own window to the front. [KDE notification settings](https://docs.kde.org/stable_kf6/en/plasma-workspace/kcontrol/notifications/notifications.pdf)
+
+When the phone page is open, a completion shows a banner at the top of the page and plays a short chime. The browser must have been paired or used with a timer control to enable audio; mobile browsers may silence web audio while the page is in the background.
+
 Manage the service with `systemctl --user status pomodoro-web`, `systemctl --user stop pomodoro-web`, or `systemctl --user start pomodoro-web`. Its output, including the URL and PIN at startup, is available with `journalctl --user -u pomodoro-web`.
 
 ### Keep it above other windows
@@ -84,11 +89,11 @@ When minimized, the timer keeps running. Its window title updates with the remai
 
 ## Use
 
-Choose **Settings** to change durations and the long-break cadence. Start begins a work session. When a phase ends, the app advances automatically and sends a desktop notification. Skip advances to the next phase; Reset returns the current phase to its full duration.
+Choose **Settings** to change durations and the long-break cadence. Start begins a work session. When a phase ends, the timer advances automatically and alerts on the open desktop and phone clients. Skip advances to the next phase; Reset returns the current phase to its full duration.
 
 ## Next ideas
 
-Potential additions after using the starter: optional ticking/completion sound, keyboard shortcuts, daily and weekly focus summaries, and a label for the task you are working on.
+Potential additions after using the starter: sound preferences, keyboard shortcuts, daily and weekly focus summaries, and a label for the task you are working on.
 
 ## Visual iterations
 

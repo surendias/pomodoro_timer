@@ -2,13 +2,14 @@
 """A small personal GTK 4 Pomodoro timer for Fedora."""
 
 import json
+import subprocess
 import time
 from pathlib import Path
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gio, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 import timer_core
 
 
@@ -253,7 +254,20 @@ class PomodoroWindow(Gtk.ApplicationWindow):
     def send_notification(self, title, body):
         notification = Gio.Notification.new(title)
         notification.set_body(body)
+        notification.set_priority(Gio.NotificationPriority.URGENT)
         self.get_application().send_notification(None, notification)
+
+    def play_completion_sound(self):
+        try:
+            subprocess.Popen(
+                ["canberra-gtk-play", "--id=complete"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            display = Gdk.Display.get_default()
+            if display:
+                display.beep()
 
     def refresh(self):
         state = timer_core.snapshot()
@@ -266,6 +280,7 @@ class PomodoroWindow(Gtk.ApplicationWindow):
         seconds = state["remaining_seconds"]
         if self.completion_id > getattr(self, "last_completion_id", self.completion_id):
             completed_name = {"work": "Focus time", "short_break": "Short break", "long_break": "Long break"}.get(state["last_completed_phase"], "Timer")
+            self.play_completion_sound()
             self.send_notification("Timer complete", f"{completed_name} finished.")
         self.last_completion_id = self.completion_id
         self.clock_label.set_text(f"{seconds // 60:02d}:{seconds % 60:02d}")

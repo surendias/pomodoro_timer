@@ -37,6 +37,10 @@
     input[type=number] { width: 82px; padding: 9px; border: 1px solid #e6cbd4; border-radius: 10px; background: #fffafb; color: #49313b; font: inherit; text-align: center; }
     .save { min-height: 42px; }
     #notice { min-height: 20px; margin-top: 12px; color: #875f70; text-align: center; font-size: 13px; }
+    .completion-popup { position: fixed; z-index: 20; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; align-items: center; gap: 12px; width: min(calc(100% - 24px), 430px); padding: 14px 16px; transform: translateX(-50%); border: 1px solid #f0bdc8; border-radius: 18px; background: #fffafb; color: #593744; box-shadow: 0 12px 38px #402b3740; }
+    .completion-popup[hidden] { display: none; }
+    .completion-copy { flex: 1; font-weight: 800; }
+    .completion-dismiss { min-height: 38px; padding: 7px 12px; border-radius: 12px; font-size: 13px; }
     .shade { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 20px; background: #402b3780; }
     .shade[hidden] { display: none; }
     .login { width: min(100%, 340px); padding: 24px; border-radius: 22px; background: #fffafb; box-shadow: 0 20px 70px #22101950; }
@@ -75,6 +79,12 @@
     <div id="notice" role="status"></div>
   </main>
 
+  <div class="completion-popup" id="completion-popup" role="alert" aria-live="assertive" hidden>
+    <span class="tomato">🔔</span>
+    <span class="completion-copy" id="completion-message"></span>
+    <button class="completion-dismiss" id="completion-dismiss" type="button">Dismiss</button>
+  </div>
+
   <div class="shade" id="pairing" hidden>
     <form class="login" id="pair-form">
       <h2>Connect to your timer</h2>
@@ -92,11 +102,46 @@
     let previousState = null;
     let shownSettings = null;
     let noticeTimer;
+    let popupTimer;
+    let audioContext = null;
 
     function notice(message) {
       $("notice").textContent = message;
       clearTimeout(noticeTimer);
       noticeTimer = setTimeout(() => $("notice").textContent = "", 3500);
+    }
+    function unlockAudio() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      if (!audioContext) audioContext = new AudioContext();
+      if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+    }
+    function playChime() {
+      if (!audioContext) return;
+      if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+      const start = audioContext.currentTime;
+      [880, 1174].forEach((frequency, index) => {
+        const at = start + index * 0.18;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, at);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.18, at + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(at);
+        oscillator.stop(at + 0.17);
+      });
+    }
+    function completionAlert(message) {
+      $("completion-message").textContent = `${message} finished`;
+      $("completion-popup").hidden = false;
+      clearTimeout(popupTimer);
+      popupTimer = setTimeout(() => $("completion-popup").hidden = true, 10000);
+      notice(`${message} finished.`);
+      playChime();
     }
     async function api(path, options = {}) {
       const response = await fetch(`/api/${path}`, {
@@ -130,7 +175,7 @@
       }
       $("connection").textContent = "● Connected";
       $("connection").style.color = "#518866";
-      if (previousState && state.completion_id > previousState.completion_id) notice(`${previousState.phase_name} finished.`);
+      if (previousState && state.completion_id > previousState.completion_id) completionAlert(previousState.phase_name);
       previousState = state;
     }
     async function refresh() {
@@ -139,6 +184,7 @@
       catch (error) { if (token) { $("connection").textContent = "● Reconnecting"; $("connection").style.color = "#b4775d"; } }
     }
     async function control(action) {
+      unlockAudio();
       try { display(await api(action, {method: "POST", body: "{}"})); }
       catch (error) { notice(error.message); }
     }
@@ -152,6 +198,7 @@
     });
     $("pair-form").addEventListener("submit", async (event) => {
       event.preventDefault(); $("pair-error").textContent = "";
+      unlockAudio();
       try {
         const response = await fetch("/api/auth", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: $("pin").value})});
         const data = await response.json();
@@ -159,6 +206,7 @@
         token = data.token; localStorage.setItem(tokenKey, token); $("pairing").hidden = true; await refresh();
       } catch (error) { $("pair-error").textContent = error.message; }
     });
+    $("completion-dismiss").addEventListener("click", () => $("completion-popup").hidden = true);
     refresh();
     setInterval(refresh, 1000);
   </script>

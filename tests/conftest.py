@@ -49,7 +49,7 @@ def isolated_phone_server(tmp_path_factory):
         pytest.fail(f"Isolated phone server did not become healthy:\n{output}")
 
     access_path = home / ".config" / "pomodoro-timer" / "web-access.json"
-    yield {"url": url, "pin": json.loads(access_path.read_text())["pin"]}
+    yield {"url": url, "pin": json.loads(access_path.read_text())["pin"], "home": home}
 
     process.terminate()
     try:
