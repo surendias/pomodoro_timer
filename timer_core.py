@@ -13,14 +13,29 @@ CONFIG_PATH = Path.home() / ".config" / "pomodoro-timer" / "settings.json"
 STATE_DIR = Path.home() / ".local" / "state" / "pomodoro-timer"
 STATE_PATH = STATE_DIR / "timer.json"
 LOCK_PATH = STATE_DIR / "timer.lock"
-DEFAULTS = {"work": 25, "short_break": 5, "long_break": 15, "sessions_per_cycle": 4}
+DEFAULTS = {
+    "work": 25,
+    "short_break": 5,
+    "long_break": 15,
+    "sessions_per_cycle": 4,
+    "auto_start_next_phase": True,
+}
 PHASES = {"work", "short_break", "long_break"}
 
 
 def _read_settings():
     try:
         data = json.loads(CONFIG_PATH.read_text())
-        return {**DEFAULTS, **{key: int(value) for key, value in data.items() if key in DEFAULTS}}
+        settings = DEFAULTS.copy()
+        for key, value in data.items():
+            if key not in DEFAULTS:
+                continue
+            if key == "auto_start_next_phase":
+                if isinstance(value, bool):
+                    settings[key] = value
+            else:
+                settings[key] = int(value)
+        return settings
     except (OSError, ValueError, TypeError):
         return DEFAULTS.copy()
 
@@ -91,9 +106,9 @@ def _next_phase(state, settings):
         state["phase"] = "long_break" if state["completed"] and state["completed"] % cadence == 0 else "short_break"
     else:
         state["phase"] = "work"
-    state["running"] = False
-    state["deadline"] = None
     state["remaining"] = _phase_seconds(state["phase"], settings)
+    state["running"] = settings["auto_start_next_phase"]
+    state["deadline"] = _now() + state["remaining"] if state["running"] else None
 
 
 def _finish_if_due(state, settings):
@@ -170,6 +185,11 @@ def update_settings(values):
     settings = _read_settings()
     for key in DEFAULTS:
         if key in values:
+            if key == "auto_start_next_phase":
+                if not isinstance(values[key], bool):
+                    raise ValueError("auto_start_next_phase must be true or false")
+                settings[key] = values[key]
+                continue
             try:
                 value = int(values[key])
             except (ValueError, TypeError):

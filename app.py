@@ -343,10 +343,15 @@ class PomodoroWindow(Gtk.ApplicationWindow):
             row.append(spin)
             content.append(row)
             fields[key] = spin
+        auto_start = Gtk.CheckButton(label="Automatically start the next phase")
+        auto_start.set_active(self.settings["auto_start_next_phase"])
+        content.append(auto_start)
 
         def on_response(_dialog, response):
             if response == Gtk.ResponseType.ACCEPT:
-                self.settings = timer_core.update_settings({key: spin.get_value_as_int() for key, spin in fields.items()})
+                values = {key: spin.get_value_as_int() for key, spin in fields.items()}
+                values["auto_start_next_phase"] = auto_start.get_active()
+                self.settings = timer_core.update_settings(values)
                 self.refresh()
             dialog.destroy()
 

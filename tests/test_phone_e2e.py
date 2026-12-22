@@ -46,17 +46,24 @@ def test_phone_pairing_controls_and_settings(chrome_browser, isolated_phone_serv
     page.get_by_role("button", name="Pause").click()
     expect(page.get_by_role("button", name="Resume")).to_be_visible()
 
+    page.get_by_text("Timer settings").click()
+    auto_start = page.locator("#auto_start_next_phase")
+    expect(auto_start).to_be_checked()
+    auto_start.uncheck()
+    page.get_by_role("button", name="Save settings").click()
+
     page.get_by_role("button", name="Skip phase").click()
     expect(page.locator("#phase")).to_contain_text("Short break")
     expect(page.locator("#clock")).to_have_text("05:00")
 
-    page.get_by_text("Timer settings").click()
     page.locator("#short_break").fill("3")
     page.get_by_role("button", name="Save settings").click()
     expect(page.locator("#clock")).to_have_text("03:00")
 
     page.get_by_role("button", name="Reset").click()
     expect(page.locator("#clock")).to_have_text("03:00")
+    auto_start.check()
+    page.get_by_role("button", name="Save settings").click()
 
     state_path = Path(isolated_phone_server["home"]) / ".local/state/pomodoro-timer/timer.json"
     lock_path = state_path.parent / "timer.lock"
@@ -73,5 +80,7 @@ def test_phone_pairing_controls_and_settings(chrome_browser, isolated_phone_serv
     expect(page.locator("#completion-popup")).to_be_visible(timeout=4000)
     expect(page.locator("#completion-message")).to_have_text("Short break finished")
     assert page.locator("#completion-popup").evaluate("element => getComputedStyle(element).position") == "fixed"
+    expect(page.locator("#phase")).to_contain_text("Focus time")
+    expect(page.get_by_role("button", name="Pause")).to_be_visible()
     page.wait_for_function("window.__toneCount === 2", timeout=3000)
     page.close()

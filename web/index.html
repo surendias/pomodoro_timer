@@ -35,6 +35,7 @@
     .settings { display: grid; gap: 10px; padding: 8px 0 14px; }
     .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #694c58; font-size: 14px; }
     input[type=number] { width: 82px; padding: 9px; border: 1px solid #e6cbd4; border-radius: 10px; background: #fffafb; color: #49313b; font: inherit; text-align: center; }
+    input[type=checkbox] { width: 22px; height: 22px; accent-color: #db5368; }
     .save { min-height: 42px; }
     #notice { min-height: 20px; margin-top: 12px; color: #875f70; text-align: center; font-size: 13px; }
     .completion-popup { position: fixed; z-index: 20; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; align-items: center; gap: 12px; width: min(calc(100% - 24px), 430px); padding: 14px 16px; transform: translateX(-50%); border: 1px solid #f0bdc8; border-radius: 18px; background: #fffafb; color: #593744; box-shadow: 0 12px 38px #402b3740; }
@@ -73,6 +74,7 @@
         <label class="setting-row">Short break minutes<input id="short_break" type="number" min="1" max="180" value="5"></label>
         <label class="setting-row">Long break minutes<input id="long_break" type="number" min="1" max="180" value="15"></label>
         <label class="setting-row">Sessions before long break<input id="sessions_per_cycle" type="number" min="1" max="12" value="4"></label>
+        <label class="setting-row">Automatically start the next phase<input id="auto_start_next_phase" type="checkbox" checked></label>
         <button class="save" id="save-settings">Save settings</button>
       </div>
     </details>
@@ -170,7 +172,10 @@
       $("toggle").textContent = state.running ? "Pause" : state.remaining_seconds < state.total_seconds ? "Resume" : "Start";
       const settingsKey = JSON.stringify(state.settings);
       if (settingsKey !== shownSettings) {
-        for (const [key, value] of Object.entries(state.settings)) $(key).value = value;
+        for (const [key, value] of Object.entries(state.settings)) {
+          if (key === "auto_start_next_phase") $(key).checked = value;
+          else $(key).value = value;
+        }
         shownSettings = settingsKey;
       }
       $("connection").textContent = "● Connected";
@@ -193,6 +198,7 @@
     $("reset").addEventListener("click", () => control("reset"));
     $("save-settings").addEventListener("click", async () => {
       const settings = Object.fromEntries(["work", "short_break", "long_break", "sessions_per_cycle"].map(key => [key, Number($(key).value)]));
+      settings.auto_start_next_phase = $("auto_start_next_phase").checked;
       try { display(await api("settings", {method: "POST", body: JSON.stringify(settings)})); notice("Settings saved."); }
       catch (error) { notice(error.message); }
     });

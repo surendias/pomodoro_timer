@@ -19,6 +19,7 @@ A visual Pomodoro timer for personal use on this Fedora laptop. It is a local de
 - **Mini / Full** view toggle: Mini shows the phase, countdown, progress, and compact controls; Full restores the complete layout.
 - Compact visual countdown and progress bar, with different colors for work and break phases.
 - Editable work/short break/long break lengths and long-break cadence.
+- Auto-start next phase is enabled by default; turn it off to pause after each work or break phase.
 - Completion sound and urgent desktop notification at the end of each phase.
 - Settings persistence and a short work-session history.
 - Live countdown in the window title. KDE's task manager can display this title in the minimized-window hover tooltip.
@@ -89,7 +90,7 @@ When minimized, the timer keeps running. Its window title updates with the remai
 
 ## Use
 
-Choose **Settings** to change durations and the long-break cadence. Start begins a work session. When a phase ends, the timer advances automatically and alerts on the open desktop and phone clients. Skip advances to the next phase; Reset returns the current phase to its full duration.
+Choose **Settings** to change durations, long-break cadence, and whether the next phase starts automatically. Auto-start is on by default, so a completed work session starts its break and a completed break starts the next work session. Turn it off to pause at each phase boundary. Skip advances to the next phase; Reset returns the current phase to its full duration.
 
 ## Next ideas
 

@@ -22,6 +22,7 @@ def test_initial_timer_uses_default_work_duration(isolated_timer):
     assert state["phase"] == "work"
     assert state["remaining_seconds"] == 25 * 60
     assert state["running"] is False
+    assert state["settings"]["auto_start_next_phase"] is True
 
 
 def test_pause_and_resume_preserve_remaining_time(isolated_timer):
@@ -54,7 +55,7 @@ def test_work_completion_advances_and_records_session(isolated_timer):
     assert state["completed"] == 1
     assert state["completion_id"] == 1
     assert state["last_completed_phase"] == "work"
-    assert state["running"] is False
+    assert state["running"] is True
 
 
 def test_long_break_follows_configured_session_cadence(isolated_timer):
@@ -63,7 +64,9 @@ def test_long_break_follows_configured_session_cadence(isolated_timer):
     timer_core.start()
     now[0] += 60
 
-    assert timer_core.snapshot()["phase"] == "long_break"
+    state = timer_core.snapshot()
+    assert state["phase"] == "long_break"
+    assert state["running"] is True
 
 
 def test_skip_changes_phase_without_counting_a_completed_session(isolated_timer):
@@ -72,6 +75,19 @@ def test_skip_changes_phase_without_counting_a_completed_session(isolated_timer)
 
     assert state["phase"] == "short_break"
     assert state["completed"] == 0
+    assert state["running"] is True
+
+
+def test_disabling_auto_start_leaves_next_phase_paused(isolated_timer):
+    now = isolated_timer
+    timer_core.update_settings({"work": 1, "short_break": 2, "auto_start_next_phase": False})
+    timer_core.start()
+    now[0] += 60
+
+    state = timer_core.snapshot()
+
+    assert state["phase"] == "short_break"
+    assert state["remaining_seconds"] == 120
     assert state["running"] is False
 
 
